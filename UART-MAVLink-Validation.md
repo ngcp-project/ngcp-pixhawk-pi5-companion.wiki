@@ -50,21 +50,25 @@ On Ubuntu Pi 5, the GPIO header UART may not be mapped by default. Apply the Pi 
 
 ### 3.1 Edit boot config
 
-```bash
+```
 sudo nano /boot/firmware/config.txt
 ```
 ### 3.2 Ensure these lines exist
 
-```enable_uart=1
+```
+enable_uart=1
 dtoverlay=disable-bt
 dtoverlay=uart0-pi5
 ```
 ### 3.3 Reboot
-```sudo reboot
+
+```
+sudo reboot
 ```
 3.4 Verify UART nodes exist
 
-```ls -l /dev/ttyAMA* /dev/ttyS* 2>/dev/null
+```
+ls -l /dev/ttyAMA* /dev/ttyS* 2>/dev/null
 ```
 Expected: /dev/ttyAMA0 exists and will be used in this SOP.
 
@@ -76,12 +80,14 @@ UART device nodes are typically owned by root:dialout.
 
 ### 4.1 Check current groups
 
-```groups
+```
+groups
 ```
 
 ### 4.2 Add user to dialout (if missing) and apply immediately
 
-```sudo usermod -aG dialout $USER
+```
+sudo usermod -aG dialout $USER
 newgrp dialout
 groups
 ```
