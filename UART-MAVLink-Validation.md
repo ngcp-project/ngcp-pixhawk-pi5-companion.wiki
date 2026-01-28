@@ -51,3 +51,9 @@ On Ubuntu Pi 5, the GPIO header UART may not be mapped by default. Apply the Pi 
 ### 3.1 Edit boot config
 ```bash
 sudo nano /boot/firmware/config.txt
+
+### 3.2 Ensure these lines exist
+```bash
+enable_uart=1
+dtoverlay=disable-bt
+dtoverlay=uart0-pi5
