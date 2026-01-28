@@ -91,3 +91,22 @@ sudo usermod -aG dialout $USER
 newgrp dialout
 groups
 ```
+
+### 5) Recommended: Disable Serial Interference Services
+
+Ubuntu Desktop can run services that interfere with serial ports.
+
+```bash
+sudo systemctl disable --now ModemManager
+```
+### 5.2 Disable serial getty on ttyAMA0 (if present)
+
+```bash
+sudo systemctl disable --now serial-getty@ttyAMA0.service
+```
+
+#5.3 Check who is using the UART
+
+```bash
+sudo lsof /dev/ttyAMA0 2>/dev/null || true
+```
