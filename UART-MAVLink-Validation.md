@@ -1,0 +1,53 @@
+# UART MAVLink Validation (TELEM2 ↔ Raspberry Pi 5)
+
+This page is the step-by-step SOP to validate MAVLink UART communication between a Cube Orange / Cube Orange+ (ArduPilot) and a Raspberry Pi 5 (Ubuntu) using TELEM2 → Pi GPIO UART and MAVProxy.
+
+**Target outcome:** MAVProxy prints **Detected vehicle** and receives **heartbeat + parameters** over UART.
+
+---
+
+## 1) Hardware Wiring
+
+### Cube TELEM2 JST-GH 6-pin pinout
+- Pin 1: +5V  
+- Pin 2: **TX** (FC → external)
+- Pin 3: **RX** (external → FC)
+- Pin 4: CTS
+- Pin 5: RTS
+- Pin 6: **GND**
+
+### Raspberry Pi 5 40-pin header (UART)
+- Pin 8: **GPIO14 / TXD**
+- Pin 10: **GPIO15 / RXD**
+- Any GND (e.g., pin 6)
+
+### Connect (cross TX/RX)
+- **Cube TX (pin 2)** → **Pi RX (pin 10 / GPIO15)**
+- **Cube RX (pin 3)** → **Pi TX (pin 8 / GPIO14)**
+- **Cube GND (pin 6)** → **Pi GND**
+
+> Do **NOT** connect Cube +5V to the Pi for this validation.
+
+---
+
+## 2) ArduPilot Parameters (Set in QGroundControl)
+
+With QGC connected to the flight controller (typically via USB), set:
+
+- `SERIAL2_PROTOCOL = MAVLink2`
+- `SERIAL2_BAUD = 115200`
+- `BRD_SER2_RTSCTS = Disabled (0)` ✅ **Required** for TX/RX/GND-only cables
+
+Then **reboot / power-cycle** the flight controller.
+
+> Why this matters: If RTS/CTS is enabled but not wired, the TELEM port can stall.
+
+---
+
+## 3) Raspberry Pi 5 (Ubuntu) UART Enable + Mapping
+
+On Ubuntu Pi 5, the GPIO header UART may not be mapped by default. Apply the Pi 5 UART overlay.
+
+### 3.1 Edit boot config
+```bash
+sudo nano /boot/firmware/config.txt
