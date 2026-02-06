@@ -2,97 +2,79 @@
 
 Welcome to the **NGCP Pixhawk ↔ Raspberry Pi 5 Companion Link (MAVLink Telemetry Pipeline)** wiki.
 
-This wiki documents the **validated, repeatable** procedures for:
-1) Bringing up **MAVLink over UART (TELEM2)** between a Pixhawk/Cube flight controller and a Raspberry Pi 5 companion computer, and  
-2) Building a **telemetry routing pipeline** that forwards that MAVLink stream to the **Ground Control Station (GCS)** for monitoring, logging, and future autonomy workflows.
+This wiki mirrors the **engineering playbook** in the code repository and captures the
+**validated, repeatable** procedures for bringing up a **Pixhawk/Cube ↔ Raspberry Pi 5** UART link
+and building a **MAVLink telemetry pipeline** for NGCP.
 
 ---
 
-## Why this exists
-
-We validated a working end-to-end link:
-- **ArduPilot** on Cube Orange(+) outputs **MAVLink2** on **TELEM2**
-- Raspberry Pi 5 (Ubuntu) receives MAVLink over the **GPIO header UART**
-- **MAVProxy** confirms heartbeats + parameters over UART
-
-The purpose of capturing this as a wiki is to provide **handoff-ready SOPs** so future engineers can replicate the setup in minutes instead of re-discovering configuration pitfalls (UART mapping, permissions, flow control, etc.).
+## Core objective
+Validate and operationalize **Pixhawk ↔ Pi 5 MAVLink over UART (TELEM2)**, then
+**route/bridge telemetry to the Ground Control Station (GCS)** (e.g., serial → UDP/TCP, logging,
+diagnostics, future autonomy hooks).
 
 ---
 
-## What we have achieved (Known-Good Baseline)
-
-✅ **Hardware link validated**  
-- TELEM2 wired to Pi 5 GPIO UART (TX/RX/GND)
-
-✅ **ArduPilot serial configuration validated**  
-- `SERIAL2_PROTOCOL = MAVLink2`  
-- `SERIAL2_BAUD = 115200`  
-- `BRD_SER2_RTSCTS = Disabled` (required for TX/RX/GND-only cables)
-
-✅ **Pi 5 Ubuntu UART mapping validated**  
-- Pi 5 GPIO header UART successfully exposed as **`/dev/ttyAMA0`**
-- Required boot config overlay applied: `dtoverlay=uart0-pi5`
-
-✅ **Telemetry application-layer validation**
-- MAVLink frames observed on `/dev/ttyAMA0` (raw bytes)
-- MAVProxy receives heartbeat and downloads parameters
+## What this repo is for
+- Repeatable bring-up and validation of MAVLink telemetry between Pixhawk and Pi 5
+- Configuration + troubleshooting SOPs (FC params, Pi UART mapping, verification steps)
+- Telemetry forwarding workflows to support GCS software integration
 
 ---
 
-## Start here (Recommended reading order)
+## Documentation (Start Here)
+The short summaries live in the code repo. These wiki pages are the long-form SOPs.
 
-1) **UART MAVLink Validation (TELEM2 ↔ Raspberry Pi 5)**  
-   The full SOP: wiring, ArduPilot params, Pi boot config, permissions, and end-to-end validation commands.
-
-2) **Quick Reference / Golden Commands**  
-   Copy/paste commands for: listing serial ports, checking boot config, byte sniffing, and launching MAVProxy.
-
-3) **Troubleshooting Decision Tree**  
-   “If you see X, do Y” workflow:
-   - Permission denied
-   - No `/dev/serial0`
-   - Waiting for heartbeat / link down
-   - No bytes on UART
-   - Wrong UART device node (Pi 5 overlay issues)
-
-4) **Telemetry Routing to GCS (Serial → UDP/TCP)** *(Next phase / in progress)*  
-   How to forward MAVLink from the Pi to GCS software over the network, including recommended port conventions and validation steps.
+Suggested reading order:
+1. **MAVProxy Autostart (Pi 5 Desktop Validation)** (`MAVProxy-Autostart.md`)
+2. **UART MAVLink Validation (TELEM2 ↔ Pi 5)** *(planned)* (`UART-MAVLink-Validation.md`)
+3. **Quick Reference / Golden Commands** *(planned)*
+4. **Troubleshooting Decision Tree** *(planned)*
 
 ---
 
-## System baseline (for reproducibility)
-
-- Flight Controller: **Cube Orange / Cube Orange+**
-- Firmware: **ArduPilot** (example validated: ArduPlane 4.6.x)
-- Companion computer: **Raspberry Pi 5**
-- OS: **Ubuntu on Raspberry Pi 5**
-- Physical link: **TELEM2 UART ↔ Pi GPIO UART**
-- Cable: **TX/RX/GND only**
-- Baud: **115200**
-- Tooling: **MAVProxy** (venv install)
+## Current status
+- ✅ UART device mapping confirmed on Pi 5 (`/dev/ttyAMA0`)
+- ✅ MAVLink frames observed on TELEM2 (raw byte validation)
+- ✅ MAVProxy receives heartbeat + parameters over UART (end-to-end link validated)
 
 ---
 
-## Operational goal (what this enables)
+## Repo layout
+- `README.md` – overview + quickstart info
+- `docs/wiki/` – detailed pages intended for the GitHub Wiki (mirrored here)
+- `scripts/` – helper scripts for MAVProxy validation and autostart
 
-UART setup is only the first milestone. The end goal is to make the Pi act as a **telemetry gateway**:
-
-**Flight Controller (TELEM2 UART) → Raspberry Pi 5 (MAVLink endpoint/router) → GCS software (UDP/TCP/logging)**
-
-This supports:
-- Live telemetry display in GCS
-- Persistent logging for post-flight analysis
-- Future extensions (health monitoring, autonomy services, payload integration)
+### Script inventory
+- `scripts/install-mavproxy-autostart.sh` – installs helpers into `~/.local/bin` and creates a
+  GNOME desktop autostart entry
+- `scripts/ngcp-mavproxy-autostart.sh` – opens a terminal emulator and runs the telemetry helper
+- `scripts/ngcp-mavproxy-telemetry.sh` – launches MAVProxy against the configured UART device
 
 ---
 
-## Maintainers / Notes
+## Autostart MAVProxy on Pi 5 boot (desktop)
+Use the helper script below to install a desktop autostart entry that launches a terminal and runs
+MAVProxy for quick visual confirmation of MAVLink traffic over UART. This has been validated
+against Ubuntu 24.04 LTS desktop defaults (GNOME).
 
-- Keep procedures **copy/paste runnable**.
-- When possible, include:
-  - Expected outputs
-  - “Known-good” parameter values
-  - Failure modes + fixes
-- Update the wiki first when new findings are discovered.
+```bash
+./scripts/install-mavproxy-autostart.sh
+```
+
+Optional overrides (set in your shell profile or systemd user environment):
+```bash
+export MAVPROXY_MASTER=/dev/ttyAMA0
+export MAVPROXY_BAUD=57600
+export MAVPROXY_EXTRA_ARGS="--map --aircraft test"
+export TERMINAL_EMULATOR=gnome-terminal
+export MAVPROXY_BIN=mavproxy.py
+```
+
+---
+
+## Contributing / Updating the SOP
+If you improve a procedure or discover a new failure mode, update the Markdown in the
+code repo (`docs/wiki`) and mirror it here so future engineers don’t repeat the same debugging.
 
 ---
